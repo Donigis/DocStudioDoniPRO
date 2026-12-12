@@ -58,3 +58,7 @@ if (faltando.length) {
 } else {
   console.log("Tudo certo. Abra a pasta, selecione tudo (Ctrl+A) e arraste para a página do GitHub.");
 }
+console.log("");
+console.log("LEMBRETE: o site do GitHub NÃO envia arquivos que começam com ponto (.github e .gitignore).");
+console.log("O robô .github/workflows/build-apk.yml tem de ser criado pelo site: Add file > Create new file");
+console.log("(passo 5 do README). Só precisa fazer de novo se esse arquivo mudar.");

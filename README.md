@@ -45,14 +45,19 @@ sozinhas (`node_modules`, `dist`, `public/pdfjs`...). Por isso existe um ajudant
 2. Na página do repositório, clique no link **uploading an existing file** (ou, num repositório que já tem
    arquivos, **Add file** → **Upload files**).
 3. Dentro da pasta `para-o-github`, aperte **Ctrl+A** e arraste tudo para a página do GitHub. Use o Chrome ou o
-   Edge (eles mantêm as subpastas). A pasta `.github` precisa ir junto: ela tem o robô que compila o APK.
+   Edge (eles mantêm as subpastas).
 4. Espere a lista de arquivos terminar de carregar e clique em **Commit changes**.
+5. **O site ignora arquivos e pastas que começam com ponto**, então o robô que compila o APK
+   (`.github/workflows/build-apk.yml`) não vai no arrastar. Crie esse arquivo pelo site, uma vez só:
+   1. No repositório, clique em **Add file** → **Create new file**.
+   2. No nome, escreva `.github/workflows/build-apk.yml` (as barras criam as pastas sozinhas).
+   3. No PC, abra `para-o-github\.github\workflows\build-apk.yml` no Bloco de Notas, aperte Ctrl+A e Ctrl+C,
+      e cole na área grande da página.
+   4. Clique em **Commit changes**. A compilação começa sozinha (aba **Actions**).
 
-Para atualizar depois: rode o `.bat` de novo e envie a pasta `para-o-github` inteira outra vez. Os arquivos com o
-mesmo nome são substituídos.
-
-> Se o navegador não aceitar arrastar pastas, crie o arquivo do robô pelo site: **Add file** → **Create new file**,
-> escreva o nome `.github/workflows/build-apk.yml` e cole o conteúdo do arquivo.
+Para atualizar depois: rode o `.bat` de novo e arraste a pasta `para-o-github` inteira outra vez. Os arquivos com o
+mesmo nome são substituídos. O robô só precisa ser criado de novo se ele mudar (aí, abra o arquivo no GitHub, clique
+no lápis ✏️, apague tudo e cole o novo).
 
 Confira se estes itens aparecem na raiz do repositório:
 `.github/`, `android-config/`, `public/`, `scripts/`, `src/`, `capacitor.config.ts`, `index.html`, `package.json`,
