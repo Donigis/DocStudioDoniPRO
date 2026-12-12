@@ -35,13 +35,23 @@ jobs:
 
       # O Gradle do Capacitor 8 exige Java 21.
       - name: Instalar Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
+      # As máquinas ubuntu do GitHub já vêm com o Android SDK (ANDROID_HOME). Só confere e aceita as licenças.
+      # (A ação android-actions/setup-android falhava aqui; não é preciso baixar o SDK de novo.)
+      - name: Conferir o Android SDK da máquina
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "Android SDK em: $SDK"
+          test -n "$SDK" && test -d "$SDK" || (echo "Esta máquina não tem Android SDK" && exit 1)
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+          fi
+          ls "$SDK/platforms" || true
 
       - name: Instalar dependências (npm ci)
         run: |
