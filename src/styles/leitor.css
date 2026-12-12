@@ -1,0 +1,362 @@
+/* =========================================================
+   TELA DE LEITURA (workspace)
+   As barras ficam por cima do texto; o texto tem espaço reservado em cima e embaixo.
+   ========================================================= */
+#workspace {
+  --altura-topo: calc(56px + env(safe-area-inset-top));
+  --altura-rodape: calc(80px + env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  background: var(--cor-fundo);
+  overflow: hidden;
+}
+
+#workspace .barra-topo,
+#workspace .barra-rodape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--cor-superficie) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+#workspace .barra-topo {
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--cor-borda);
+}
+#workspace .barra-rodape {
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--cor-borda);
+}
+#workspace.barras-ocultas .barra-topo { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+#workspace.barras-ocultas .barra-rodape { transform: translateY(100%); opacity: 0; pointer-events: none; }
+
+#area-leitor { position: absolute; inset: 0; }
+
+/* Faixa fina de progresso que fica visível no modo foco */
+#progresso-fino {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--cor-destaque);
+  z-index: 35;
+  opacity: 0;
+  transition: opacity 0.2s, width 0.2s;
+}
+#workspace.barras-ocultas #progresso-fino { opacity: 0.7; }
+
+/* Barra deslizante de progresso: área de toque grande */
+.slider-progresso { width: 100%; height: 32px; accent-color: var(--cor-destaque); }
+
+/* =========================================================
+   LEITOR DE FLUXO (TXT, MD, HTML, DOCX, ODT, PPTX, RTF, código, planilha)
+   ========================================================= */
+.fluxo-rolagem {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.fluxo-rolagem .fluxo-conteudo {
+  max-width: 46em;
+  margin: 0 auto;
+  padding: calc(var(--altura-topo) + 16px) var(--leitor-margem) calc(var(--altura-rodape) + 40px);
+}
+
+.fluxo-paginado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--altura-topo);
+  bottom: var(--altura-rodape);
+  overflow: hidden;
+}
+.fluxo-paginado .fluxo-conteudo {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px var(--leitor-margem);
+  column-width: var(--leitor-coluna);
+  column-gap: calc(var(--leitor-margem) * 2);
+  column-fill: auto;
+  overflow-wrap: break-word;
+}
+.fluxo-paginado .fluxo-conteudo img,
+.fluxo-paginado .fluxo-conteudo svg { max-height: calc(100% - 24px); }
+.fluxo-paginado .fluxo-conteudo :is(h1, h2, h3, h4) { break-after: avoid; }
+.fluxo-paginado .fluxo-conteudo :is(img, figure, tr) { break-inside: avoid; }
+/* Tabelas largas não cabem numa coluna: rolam dentro da página */
+.fluxo-paginado .fluxo-conteudo .tabela-rolavel { overflow-x: auto; }
+
+.fluxo-conteudo {
+  font-family: var(--leitor-fonte);
+  font-size: var(--leitor-tamanho);
+  line-height: var(--leitor-linha);
+  letter-spacing: var(--leitor-letras);
+  text-align: var(--leitor-alinhamento);
+  hyphens: var(--leitor-hifen);
+  -webkit-hyphens: var(--leitor-hifen);
+  color: var(--cor-texto);
+  overflow-wrap: break-word;
+}
+.fluxo-conteudo h1 { font-size: 1.7em; font-weight: 700; line-height: 1.25; margin: 0.8em 0 0.4em; text-align: left; }
+.fluxo-conteudo h2 { font-size: 1.4em; font-weight: 700; line-height: 1.3; margin: 0.8em 0 0.4em; text-align: left; }
+.fluxo-conteudo h3 { font-size: 1.2em; font-weight: 600; margin: 0.7em 0 0.35em; text-align: left; }
+.fluxo-conteudo :is(h4, h5, h6) { font-size: 1.05em; font-weight: 600; margin: 0.6em 0 0.3em; text-align: left; }
+.fluxo-conteudo p { margin: 0 0 0.8em; }
+.fluxo-conteudo ul { list-style: disc; padding-left: 1.4em; margin: 0 0 0.8em; }
+.fluxo-conteudo ol { list-style: decimal; padding-left: 1.4em; margin: 0 0 0.8em; }
+.fluxo-conteudo li { margin-bottom: 0.25em; }
+.fluxo-conteudo a { color: var(--cor-destaque); text-decoration: underline; }
+.fluxo-conteudo hr { border: 0; border-top: 1px solid var(--cor-borda); margin: 1.4em 0; }
+.fluxo-conteudo img { max-width: 100%; height: auto; margin: 0.8em auto; display: block; border-radius: 6px; }
+.fluxo-conteudo blockquote {
+  border-left: 4px solid var(--cor-destaque);
+  padding-left: 1em;
+  margin: 1em 0;
+  font-style: italic;
+  color: var(--cor-texto-suave);
+}
+.fluxo-conteudo code { font-family: "JetBrains Mono", monospace; font-size: 0.88em; }
+.fluxo-conteudo pre {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.82em;
+  line-height: 1.55;
+  text-align: left;
+  hyphens: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: color-mix(in srgb, var(--cor-texto) 6%, var(--cor-superficie));
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  padding: 0.9em 1em;
+  margin: 0 0 1em;
+}
+.fluxo-conteudo table { border-collapse: collapse; font-size: 0.85em; margin: 0 0 1em; text-align: left; }
+.fluxo-conteudo :is(th, td) { border: 1px solid var(--cor-borda); padding: 0.35em 0.6em; vertical-align: top; hyphens: none; }
+.fluxo-conteudo th { font-weight: 700; background: color-mix(in srgb, var(--cor-texto) 6%, var(--cor-superficie)); }
+.fluxo-conteudo .tabela-rolavel { overflow-x: auto; max-width: 100%; margin-bottom: 1em; }
+.fluxo-conteudo .tabela-rolavel table { margin: 0; white-space: nowrap; }
+.fluxo-conteudo .aviso-leitor {
+  font-family: Inter, sans-serif;
+  font-size: 0.8em;
+  text-align: center;
+  color: var(--cor-texto-suave);
+  border: 1px dashed var(--cor-borda);
+  border-radius: 10px;
+  padding: 0.8em;
+}
+
+/* Código-fonte: linha não quebra no meio da palavra e mantém os recuos */
+.fluxo-conteudo.modo-codigo { text-align: left; hyphens: none; }
+.fluxo-conteudo.modo-codigo pre { font-size: 0.78em; white-space: pre; overflow-x: auto; }
+
+/* Cores do código (highlight.js), seguindo o tema do app */
+.hljs-comment, .hljs-quote { color: #6a737d; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: #d73a49; }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute { color: #22863a; }
+.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-variable, .hljs-template-variable { color: #005cc5; }
+.hljs-title, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-selector-class { color: #6f42c1; font-weight: 600; }
+.hljs-built_in, .hljs-meta { color: #e36209; }
+.hljs-deletion { color: #b31d28; }
+.dark .hljs-comment, .dark .hljs-quote { color: #8b949e; }
+.dark .hljs-keyword, .dark .hljs-selector-tag, .dark .hljs-literal, .dark .hljs-type { color: #ff7b72; }
+.dark .hljs-string, .dark .hljs-regexp, .dark .hljs-addition, .dark .hljs-attribute { color: #a5d6ff; }
+.dark .hljs-number, .dark .hljs-symbol, .dark .hljs-bullet, .dark .hljs-variable { color: #79c0ff; }
+.dark .hljs-title, .dark .hljs-section, .dark .hljs-name, .dark .hljs-selector-class { color: #d2a8ff; }
+.dark .hljs-built_in, .dark .hljs-meta { color: #ffa657; }
+
+/* Resultados da busca */
+mark.busca-marca { background: #fde047; color: #0f172a; border-radius: 2px; padding: 0 1px; }
+mark.busca-marca.busca-atual { background: #f97316; color: #fff; }
+
+/* =========================================================
+   LEITOR DE PDF
+   ========================================================= */
+.pdf-rolagem {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: calc(var(--altura-topo) + 12px) 8px calc(var(--altura-rodape) + 24px);
+}
+.pdf-rolagem.pdf-paginado { scroll-snap-type: y mandatory; }
+.pdf-rolagem.pdf-paginado .pdf-pagina { scroll-snap-align: center; }
+.pdf-pagina {
+  position: relative;
+  margin: 0 auto 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.pdf-pagina canvas { display: block; position: relative; z-index: 1; width: 100%; height: 100%; } /* cobre o número de espera */
+.pdf-pagina .pdf-numero {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font: 600 14px Inter, sans-serif;
+}
+/* Cores do PDF conforme o tema (o papel continua sendo desenhado em branco no canvas) */
+[data-tema="escuro"] .pdf-pagina canvas,
+[data-tema="amoled"] .pdf-pagina canvas { filter: invert(0.9) hue-rotate(180deg); }
+[data-tema="contraste"] .pdf-pagina canvas { filter: invert(1) contrast(1.4); }
+[data-tema="sepia"] .pdf-pagina canvas { filter: sepia(0.45) brightness(0.97); }
+[data-tema="escuro"] .pdf-pagina, [data-tema="amoled"] .pdf-pagina, [data-tema="contraste"] .pdf-pagina { background: #1a1a1a; }
+
+/* Camada de texto do pdf.js (seleção e busca) */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: rgba(37, 99, 235, 0.35); }
+.textLayer mark.busca-marca { color: transparent; background: rgba(250, 204, 21, 0.55); padding: 0; }
+.textLayer mark.busca-marca.busca-atual { background: rgba(249, 115, 22, 0.65); }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: -1; user-select: none; }
+
+/* =========================================================
+   LEITOR DE EPUB
+   ========================================================= */
+.epub-caixa {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--altura-topo);
+  bottom: var(--altura-rodape);
+}
+.epub-caixa .epub-container { scrollbar-width: none; }
+
+/* =========================================================
+   LEITOR DE IMAGEM
+   ========================================================= */
+.imagem-area {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: calc(var(--altura-topo) + 8px) 8px calc(var(--altura-rodape) + 8px);
+  display: grid;
+  place-items: center;
+}
+.imagem-area img { transition: transform 0.2s ease; max-width: none; }
+
+/* =========================================================
+   GAVETA (sumário) e controles flutuantes
+   ========================================================= */
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(2, 6, 23, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.gaveta-fundo.aberta { opacity: 1; }
+.gaveta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(86vw, 380px);
+  background: var(--cor-superficie);
+  border-right: 1px solid var(--cor-borda);
+  transform: translateX(-100%);
+  transition: transform 0.22s ease;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.gaveta-fundo.aberta .gaveta { transform: none; }
+.item-sumario {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+.item-sumario:hover { background: color-mix(in srgb, var(--cor-texto) 6%, transparent); }
+.item-sumario.atual { background: color-mix(in srgb, var(--cor-destaque) 16%, transparent); color: var(--cor-destaque); font-weight: 600; }
+
+#controle-auto {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--altura-rodape) + 12px);
+  z-index: 45;
+}
+#workspace.barras-ocultas #controle-auto { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+.botao-alternar[aria-pressed="true"] { background: var(--cor-destaque); color: #fff; }
+
+/* =========================================================
+   FASE 4: DESTAQUES, NOTAS, VOZ, MENU DE SELEÇÃO
+   ========================================================= */
+span.destaque { border-radius: 3px; cursor: pointer; color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+span.destaque-amarelo { background: rgba(250, 204, 21, 0.42); }
+span.destaque-verde { background: rgba(74, 222, 128, 0.4); }
+span.destaque-azul { background: rgba(96, 165, 250, 0.42); }
+span.destaque-rosa { background: rgba(244, 114, 182, 0.42); }
+span.destaque.com-nota { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; }
+
+/* Na camada de texto do PDF os spans de fora são posicionados; o destaque fica dentro deles, no fluxo normal */
+.textLayer span.destaque { position: static; color: transparent; white-space: inherit; }
+.textLayer span.voz-atual { background: rgba(250, 204, 21, 0.38); border-radius: 2px; }
+
+/* Parágrafo sendo lido em voz alta */
+.fluxo-conteudo .voz-atual {
+  background: color-mix(in srgb, #facc15 24%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, #facc15 24%, transparent);
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+#menu-selecao {
+  position: fixed;
+  z-index: 60;
+  max-width: calc(100vw - 16px);
+}
+
+#player-voz {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--altura-rodape) + 12px);
+  z-index: 45;
+}
+#workspace.barras-ocultas #player-voz { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+.aba-gaveta { color: var(--cor-texto-suave); }
+.aba-gaveta[aria-selected="true"] { background: color-mix(in srgb, var(--cor-destaque) 16%, transparent); color: var(--cor-destaque); }
+/* =========================================================
+   FASE 5: CONTEÚDO VINDO DO EDITOR (planilha calculada, tarefas, marca-texto)
+   ========================================================= */
+.fluxo-conteudo td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.fluxo-conteudo li.tarefa { list-style: none; margin-left: -1.1em; }
+.fluxo-conteudo span.marca-texto { color: #111827 !important; border-radius: 2px; padding: 0 1px; }

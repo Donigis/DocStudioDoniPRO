@@ -1,0 +1,177 @@
+/* Fontes empacotadas localmente (nada vem da internet) */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/merriweather/400.css";
+@import "@fontsource/merriweather/700.css";
+@import "@fontsource/merriweather/400-italic.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/opendyslexic/400.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   TEMAS DO APLICATIVO E DE LEITURA
+   Cada tema define as mesmas variáveis; tudo na tela usa as variáveis.
+   ========================================================= */
+:root,
+[data-tema="claro"] {
+  --cor-fundo: #f8fafc;
+  --cor-superficie: #ffffff;
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #64748b;
+  --cor-borda: #e2e8f0;
+  --cor-destaque: #2563eb;
+  --cor-barra-status: #ffffff;
+  color-scheme: light;
+}
+
+[data-tema="escuro"] {
+  --cor-fundo: #020617;
+  --cor-superficie: #0f172a;
+  --cor-texto: #f1f5f9;
+  --cor-texto-suave: #94a3b8;
+  --cor-borda: #1e293b;
+  --cor-destaque: #60a5fa;
+  --cor-barra-status: #0f172a;
+  color-scheme: dark;
+}
+
+[data-tema="sepia"] {
+  --cor-fundo: #efe4c8;
+  --cor-superficie: #f4ecd8;
+  --cor-texto: #5b4636;
+  --cor-texto-suave: #8a7360;
+  --cor-borda: #e0d3b8;
+  --cor-destaque: #9a5b2e;
+  --cor-barra-status: #f4ecd8;
+  color-scheme: light;
+}
+
+[data-tema="amoled"] {
+  --cor-fundo: #000000;
+  --cor-superficie: #000000;
+  --cor-texto: #d4d4d4;
+  --cor-texto-suave: #8a8a8a;
+  --cor-borda: #1a1a1a;
+  --cor-destaque: #7dd3fc;
+  --cor-barra-status: #000000;
+  color-scheme: dark;
+}
+
+[data-tema="contraste"] {
+  --cor-fundo: #000000;
+  --cor-superficie: #000000;
+  --cor-texto: #ffff00;
+  --cor-texto-suave: #ffffff;
+  --cor-borda: #ffffff;
+  --cor-destaque: #00ffff;
+  --cor-barra-status: #000000;
+  color-scheme: dark;
+}
+
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: Inter, system-ui, sans-serif;
+  overscroll-behavior-y: none;
+}
+
+/* Áreas seguras (notch, câmera frontal, barra de gestos) */
+.area-segura {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  /* Nunca menos que 1rem dos lados (o env() sozinho zeraria o px-4 do Tailwind) */
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* Botões com área mínima de toque de 44px */
+.toque {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.superficie {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+}
+
+.texto-suave {
+  color: var(--cor-texto-suave);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Filtro de luz azul / brilho (camada por cima de tudo, não recebe toque) */
+#filtro-noturno {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: rgba(255, 140, 0, var(--filtro-quente, 0));
+  mix-blend-mode: multiply;
+}
+#filtro-brilho {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: rgba(0, 0, 0, var(--filtro-escuro, 0));
+}
+
+/* Arrastar e soltar arquivo (tablet/PC) */
+body.arrastando-arquivo::after {
+  content: "Solte para abrir";
+  position: fixed;
+  inset: 12px;
+  z-index: 9000;
+  border: 3px dashed var(--cor-destaque);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--cor-fundo) 85%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--cor-destaque);
+  pointer-events: none;
+}
+
+/* Campo de busca sem o "x" azul do Chrome (fica feio nos temas escuros) */
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.6; }
+
+/* Prévia provisória dos documentos criados no app (a fase 3 traz o leitor tipográfico completo) */
+.prose-provisorio { line-height: 1.7; overflow-wrap: break-word; }
+.prose-provisorio h1 { font-size: 1.8em; font-weight: 700; margin: 0.6em 0 0.35em; line-height: 1.25; }
+.prose-provisorio h2 { font-size: 1.4em; font-weight: 700; margin: 0.6em 0 0.35em; }
+.prose-provisorio h3 { font-size: 1.15em; font-weight: 600; margin: 0.5em 0 0.3em; }
+.prose-provisorio p { margin-bottom: 0.75em; }
+.prose-provisorio ul { list-style: disc; padding-left: 1.5em; margin-bottom: 0.75em; }
+.prose-provisorio ol { list-style: decimal; padding-left: 1.5em; margin-bottom: 0.75em; }
+.prose-provisorio img { max-width: 100%; height: auto; }
+.prose-provisorio table { border-collapse: collapse; width: 100%; }
+.prose-provisorio th, .prose-provisorio td { border: 1px solid var(--cor-borda); padding: 0.4rem 0.6rem; }
+
+/* Toasts */
+#toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: min(90vw, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}

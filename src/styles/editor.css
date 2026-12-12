@@ -1,0 +1,328 @@
+/* =========================================================
+   EDITORES (texto e planilha)
+   A tela vai do topo até em cima do teclado (--teclado vem do visualViewport).
+   ========================================================= */
+.tela-editor {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--teclado, 0px);
+  display: flex;
+  flex-direction: column;
+  background: var(--cor-fundo);
+  overflow: hidden;
+}
+
+.editor-topo {
+  flex: none;
+  padding-top: env(safe-area-inset-top);
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+/* ---------- barra de ferramentas (embaixo, em cima do teclado) ---------- */
+.editor-ferramentas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 4px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: var(--cor-superficie);
+  border-top: 1px solid var(--cor-borda);
+}
+.tela-editor.com-teclado .editor-ferramentas { padding-bottom: 4px; }
+
+.botao-barra {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cor-texto);
+  transition: background-color 0.15s;
+}
+.botao-barra:active { background: color-mix(in srgb, var(--cor-texto) 10%, transparent); }
+.botao-barra[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--cor-destaque) 18%, transparent);
+  color: var(--cor-destaque);
+}
+.botao-barra:disabled { opacity: 0.35; }
+.separador-barra { flex: none; width: 1px; height: 24px; background: var(--cor-borda); margin: 0 4px; }
+
+/* ---------- painel de opções (cores, títulos, alinhamento, tabela) ---------- */
+.editor-painel {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px max(10px, env(safe-area-inset-left));
+  background: var(--cor-superficie);
+  border-top: 1px solid var(--cor-borda);
+}
+.botao-painel {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--cor-borda);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+}
+.botao-painel.largo { padding: 0 14px; }
+.botao-painel.bolinha { border-radius: 999px; min-width: 42px; min-height: 42px; margin: 1px; }
+.botao-painel[aria-pressed="true"] { outline: 2px solid var(--cor-destaque); outline-offset: 1px; }
+.botao-painel .rotulo-h1 { font-size: 1.15rem; font-weight: 800; }
+.botao-painel .rotulo-h2 { font-size: 1.02rem; font-weight: 700; }
+.botao-painel .rotulo-h3 { font-size: 0.92rem; font-weight: 700; }
+.botao-painel .rotulo-p { font-size: 0.9rem; }
+.letra-cor { font-weight: 800; font-size: 1.1rem; text-decoration: underline; text-underline-offset: 3px; }
+
+/* =========================================================
+   EDITOR DE TEXTO
+   ========================================================= */
+.editor-rolagem {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.editor-folha {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 20px max(18px, env(safe-area-inset-right)) 30vh max(18px, env(safe-area-inset-left));
+}
+
+.conteudo-editor {
+  outline: none;
+  min-height: 45vh;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--cor-texto);
+  caret-color: var(--cor-destaque);
+  overflow-wrap: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.conteudo-editor p { margin: 0 0 0.7em; }
+.conteudo-editor h1 { font-size: 1.75em; font-weight: 800; line-height: 1.25; margin: 0.9em 0 0.4em; }
+.conteudo-editor h2 { font-size: 1.4em; font-weight: 700; line-height: 1.3; margin: 0.9em 0 0.4em; }
+.conteudo-editor h3 { font-size: 1.18em; font-weight: 700; margin: 0.8em 0 0.35em; }
+.conteudo-editor > :first-child { margin-top: 0; }
+.conteudo-editor ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.7em; }
+.conteudo-editor ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.7em; }
+.conteudo-editor li > p { margin: 0 0 0.25em; }
+.conteudo-editor a { color: var(--cor-destaque); text-decoration: underline; }
+.conteudo-editor blockquote {
+  border-left: 4px solid var(--cor-destaque);
+  margin: 1em 0;
+  padding-left: 1em;
+  color: var(--cor-texto-suave);
+  font-style: italic;
+}
+.conteudo-editor code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.88em;
+  background: color-mix(in srgb, var(--cor-texto) 8%, transparent);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.conteudo-editor pre {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85em;
+  line-height: 1.55;
+  background: color-mix(in srgb, var(--cor-texto) 7%, var(--cor-superficie));
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  padding: 0.8em 1em;
+  margin: 0 0 1em;
+  white-space: pre-wrap;
+}
+.conteudo-editor pre code { background: none; padding: 0; }
+.conteudo-editor hr { border: 0; border-top: 2px solid var(--cor-borda); margin: 1.4em 0; }
+.conteudo-editor hr.ProseMirror-selectednode { border-top-color: var(--cor-destaque); }
+.conteudo-editor img { max-width: 100%; height: auto; display: block; margin: 0.8em auto; border-radius: 6px; }
+.conteudo-editor img.ProseMirror-selectednode { outline: 3px solid var(--cor-destaque); }
+.conteudo-editor mark { color: #111827 !important; border-radius: 2px; padding: 0 1px; } /* o TipTap põe color: inherit */
+
+/* texto de exemplo quando o documento está vazio */
+.conteudo-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--cor-texto-suave);
+}
+
+/* lista de tarefas */
+.conteudo-editor ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }
+.conteudo-editor ul[data-type="taskList"] li { display: flex; gap: 0.55em; align-items: flex-start; }
+.conteudo-editor ul[data-type="taskList"] li > label { flex: none; margin-top: 0.22em; user-select: none; }
+.conteudo-editor ul[data-type="taskList"] li > label input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cor-destaque);
+}
+.conteudo-editor ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.conteudo-editor ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-through; color: var(--cor-texto-suave); }
+
+/* tabelas */
+.conteudo-editor .tableWrapper { overflow-x: auto; margin: 0 0 1em; }
+.conteudo-editor table { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 0.92em; }
+.conteudo-editor :is(td, th) {
+  border: 1px solid var(--cor-borda);
+  padding: 0.35em 0.55em;
+  vertical-align: top;
+  min-width: 4em;
+  position: relative;
+}
+.conteudo-editor th { font-weight: 700; background: color-mix(in srgb, var(--cor-texto) 6%, var(--cor-superficie)); text-align: left; }
+.conteudo-editor :is(td, th) > p { margin: 0; }
+.conteudo-editor .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--cor-destaque) 18%, transparent);
+  pointer-events: none;
+}
+
+/* =========================================================
+   EDITOR DE PLANILHA
+   ========================================================= */
+.barra-formula {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+}
+.ref-celula {
+  flex: none;
+  min-width: 58px;
+  min-height: 40px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda);
+  font: 600 13px "JetBrains Mono", monospace;
+  color: var(--cor-destaque);
+}
+.fx-rotulo { flex: none; font-style: italic; font-weight: 700; color: var(--cor-texto-suave); font-family: Georgia, serif; }
+.barra-formula input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 16px; /* 16px: o navegador não dá zoom ao tocar */
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+}
+.barra-formula input:focus { outline: 2px solid var(--cor-destaque); outline-offset: -1px; }
+
+.planilha-grade {
+  flex: 1 1 auto;
+  overflow: auto;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: var(--cor-superficie);
+  outline: none;
+}
+.tabela-planilha {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  color: var(--cor-texto);
+}
+.tabela-planilha :is(th, td) {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 6px;
+  border-right: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--cor-borda);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 35px;
+}
+.tabela-planilha thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 30px;
+  line-height: 29px;
+  background: color-mix(in srgb, var(--cor-texto) 6%, var(--cor-superficie));
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  text-align: center;
+  cursor: pointer;
+}
+.tabela-planilha th.cab-linha {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--cor-texto) 6%, var(--cor-superficie));
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  text-align: center;
+  cursor: pointer;
+}
+.tabela-planilha thead th.canto { left: 0; z-index: 3; }
+.tabela-planilha tr.espaco td { height: auto; padding: 0; border: 0; line-height: 0; }
+.tabela-planilha td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-planilha td.erro { color: #dc2626; font-weight: 600; }
+.tabela-planilha td.formula { color: color-mix(in srgb, var(--cor-texto) 92%, var(--cor-destaque)); }
+.tabela-planilha td.sel {
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--cor-destaque) 10%, var(--cor-superficie));
+}
+.tabela-planilha td.ref-escolhida { outline: 2px dashed #f59e0b; outline-offset: -3px; }
+.tabela-planilha .cab-ativo {
+  background: color-mix(in srgb, var(--cor-destaque) 22%, var(--cor-superficie)) !important;
+  color: var(--cor-destaque) !important;
+}
+
+.abas-planilha {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px max(8px, env(safe-area-inset-left));
+  background: var(--cor-fundo);
+  border-top: 1px solid var(--cor-borda);
+}
+.aba-planilha {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+.aba-planilha[aria-selected="true"] {
+  background: var(--cor-superficie);
+  color: var(--cor-destaque);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.aba-planilha.nova { min-width: 44px; padding: 0 10px; }
+/* com o teclado aberto a tela fica pequena: some com as abas para sobrar grade */
+.tela-editor.com-teclado .abas-planilha { display: none; }
