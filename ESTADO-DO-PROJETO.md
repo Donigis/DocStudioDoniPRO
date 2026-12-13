@@ -114,6 +114,16 @@ de cada formato em `tests/amostras`), `android-config/` (filtros "Abrir com..." 
   teclado; tocar em outra grava a atual antes de trocar.
 - Nomes de função importados: o `confirmar` da planilha (gravar célula) colide com o `confirmar` dos modais; no editor
   de planilha o dos modais é importado como `perguntar`.
+- **PDF no celular ficava em "Abrindo documento..." para sempre (13/12/2026):** o worker do pdf.js pode carregar
+  no WebView e nunca responder; o pdf.js então espera sem fim. Agora `leitor-pdf.js` (`obterWorker`) dá 8 s para o
+  worker responder; se não responder, roda o pdf.js na própria página (`globalThis.pdfjsWorker`) e lembra disso por
+  7 dias (`localStorage` `docstudio:pdf-sem-worker`). `useWorkerFetch: false` (fontes/cmaps buscados pela página).
+  Prazo de 2 min para o PDF abrir e mensagens claras (PDF com senha, danificado). Em `workspace.js` todo leitor tem
+  prazo de 3 min (`comPrazo` em `util.js`): nenhum formato fica carregando sem explicar. No erro de PDF/EPUB/imagem o
+  botão é "Voltar para a biblioteca" (abrir como texto só mostrava símbolos).
+- **"Abrir com..." (13/12/2026):** `lerUrlRecebida` lê o `content://` pelo servidor interno do Capacitor
+  (`Capacitor.convertFileSrc` + `fetch`, em binário); o `Filesystem.readFile` em base64 ficou só de reserva (com
+  arquivo grande ele travava ou demorava). Os dois têm prazo.
 - **Nunca regravar arquivos com `Get-Content`/`Set-Content` do PowerShell 5.1**: estraga os acentos (UTF-8). Usar o
   editor, ou `[IO.File]` com `UTF8Encoding($false)`.
 
@@ -147,6 +157,14 @@ Depois do teste: banco do navegador limpo e `dist/amostras` apagada.
 limpo passa (322 arquivos em `dist`, 9,1 MB); o `patch-android.mjs` foi rodado duas vezes no manifesto real do
 template do Capacitor 8 e o XML continuou válido. Para enviar: `Preparar_Para_GitHub.bat` monta `para-o-github/`
 (65 arquivos; o site aceita até 100 por envio e não lê o `.gitignore`; só o `public/pdfjs` já teria 185 arquivos).
+
+**Primeiro envio (12/12/2026), repositório `Donigis/DocStudioDoniPRO`:** o site do GitHub não envia arquivos que
+começam com ponto; o `build-apk.yml` foi criado pelo site. A 1ª compilação falhou no passo
+`android-actions/setup-android@v3` (sem ver o log: precisa estar logado). Esse passo foi trocado por um que só
+confere o SDK que já vem na máquina ubuntu do GitHub; `setup-java` foi para v5 (aviso do próprio GitHub).
+Depois disso o APK compilou e instalou. 1º defeito no celular: PDF ficava carregando sem abrir (corrigido, seção 5).
+Teste no PC: worker falso que nunca responde → abre em ~9 s pelo modo na página, e em ~1 s das outras vezes;
+worker normal → abre normal; PDF danificado → mensagem de erro, sem carregando preso.
 
 ## 8. O que falta testar no celular (antes da fase 6)
 

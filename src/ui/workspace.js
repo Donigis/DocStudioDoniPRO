@@ -6,7 +6,7 @@ import "../styles/leitor.css";
 import { estado, emitir, ouvir } from "../core/estado.js";
 import { empilharVoltar, definirTelaCheia, emTelaCheia } from "../core/plataforma.js";
 import { desenharIcones } from "../core/icones.js";
-import { escapeHtml, formatarTamanho, formatarDataRelativa, debounce } from "../core/util.js";
+import { escapeHtml, formatarTamanho, formatarDataRelativa, debounce, comPrazo } from "../core/util.js";
 import { carregarConfigLeitura, configLeitura, mudarConfigLeitura } from "../core/config-leitura.js";
 import {
   obterDocumento, obterConteudo, marcarAberto, atualizarProgresso, salvarPosicao, obterPosicao
@@ -311,7 +311,14 @@ function mostrarErro(s, erro) {
           Tentar abrir como texto</button>
       </div>
     </div>`;
-  area.querySelector("[data-como-texto]").addEventListener("click", async () => {
+  const botaoTexto = area.querySelector("[data-como-texto]");
+  // PDF, EPUB e imagem abertos "como texto" só mostram símbolos: o botão não ajuda
+  if (["pdf", "epub", "imagem"].includes(s.doc.tipo)) {
+    botaoTexto.textContent = "Voltar para a biblioteca";
+    botaoTexto.addEventListener("click", () => fecharDocumento());
+    return;
+  }
+  botaoTexto.addEventListener("click", async () => {
     area.innerHTML = "";
     await iniciarLeitor(s, { ...s.doc, tipo: "texto" });
   });
@@ -360,13 +367,17 @@ async function iniciarLeitor(s, docParaLeitor) {
 
   mostrarCarregando("Abrindo documento...", s.doc.nome);
   try {
-    s.leitor = await criarLeitor(docParaLeitor, ctx);
+    // Prazo geral: nenhum formato pode deixar a tela "carregando" para sempre sem dizer o motivo
+    await comPrazo((async () => {
+      s.leitor = await criarLeitor(docParaLeitor, ctx);
+      if (sessao !== s) return;
+      await s.leitor.montar(s.raiz.querySelector("#area-leitor"));
+      await s.leitor.restaurar(s.posicao);
+    })(), 180000, "O documento não abriu em 3 minutos. Ele pode ser grande demais para este aparelho.");
     if (sessao !== s) {
-      s.leitor.destruir();
+      if (s.leitor) s.leitor.destruir();
       return;
     }
-    await s.leitor.montar(s.raiz.querySelector("#area-leitor"));
-    await s.leitor.restaurar(s.posicao);
   } catch (erro) {
     console.error("Falha ao abrir o documento:", erro);
     if (s.leitor) {

@@ -6,8 +6,61 @@ import { montarRegex, marcarOcorrencias, limparMarcas, contarNoTexto } from "./b
 import {
   deslocamentoDe, faixaDeDeslocamentos, envolverFaixa, removerDestaques, textoDaFaixa
 } from "./ancoras.js";
+import { comPrazo } from "../core/util.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = urlWorker;
+
+// O pdf.js lê o PDF num "worker" (programa à parte). Em alguns WebViews do Android o worker carrega mas nunca
+// responde, e o pdf.js espera para sempre (a tela ficava em "Abrindo documento..."). Por isso: prazo curto para o
+// worker responder; se não responder, o mesmo código roda na página (mais lento, mas abre) e o app lembra disso.
+const ESPERA_WORKER_MS = 8000;
+const ESPERA_ABRIR_MS = 120000;
+const CHAVE_SEM_WORKER = "docstudio:pdf-sem-worker";
+
+function lembrarSemWorker(valor) {
+  try {
+    if (valor) localStorage.setItem(CHAVE_SEM_WORKER, String(Date.now()));
+    else localStorage.removeItem(CHAVE_SEM_WORKER);
+  } catch {
+    // sem localStorage: só tenta o worker de novo da próxima vez
+  }
+}
+
+function deveIrSemWorker() {
+  try {
+    const quando = Number(localStorage.getItem(CHAVE_SEM_WORKER) || 0);
+    // Tenta o worker de novo depois de 7 dias (o WebView do Android se atualiza pela Play Store)
+    return quando > 0 && Date.now() - quando < 7 * 24 * 3600 * 1000;
+  } catch {
+    return false;
+  }
+}
+
+async function ligarModoSemWorker() {
+  // Com globalThis.pdfjsWorker definido, o pdf.js usa o "worker falso" (na própria página)
+  if (!globalThis.pdfjsWorker) globalThis.pdfjsWorker = await import(/* @vite-ignore */ urlWorker);
+}
+
+/** Worker pronto para usar: o de verdade se responder a tempo; se não, o da página. */
+async function obterWorker(aoCarregando) {
+  if (deveIrSemWorker()) await ligarModoSemWorker();
+  if (!globalThis.pdfjsWorker) {
+    const worker = new pdfjsLib.PDFWorker();
+    try {
+      await comPrazo(worker.promise, ESPERA_WORKER_MS, "O worker do pdf.js não respondeu");
+      return { worker, semWorker: false };
+    } catch (erro) {
+      console.warn("Abrindo o PDF sem worker:", erro);
+      worker.destroy();
+      lembrarSemWorker(true);
+      if (aoCarregando) aoCarregando("Abrindo de outro jeito (pode demorar um pouco)...");
+      await ligarModoSemWorker();
+    }
+  }
+  const naPagina = new pdfjsLib.PDFWorker();
+  await comPrazo(naPagina.promise, 30000, "O leitor de PDF não conseguiu iniciar neste aparelho");
+  return { worker: naPagina, semWorker: true };
+}
 
 const MAX_PIXELS_CANVAS = 12_000_000; // limite por página (celulares fracos travam com canvas gigantes)
 const DISTANCIA_LIBERAR = 6; // páginas mais longe que isso perdem o desenho
@@ -21,15 +74,30 @@ const ZOOM_MAX = 5;
 export async function criarLeitorPdf(ctx) {
   const dados = new Uint8Array(await ctx.conteudo.blob.arrayBuffer());
   const base = new URL("./", window.location.href).href;
+  const { worker } = await obterWorker(ctx.aoCarregando);
   const tarefa = pdfjsLib.getDocument({
     data: dados,
+    worker,
     cMapUrl: `${base}pdfjs/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${base}pdfjs/standard_fonts/`,
+    // Fontes e cmaps buscados pela página, não pelo worker: no Android o servidor interno do app só atende
+    // pedidos feitos pela página
+    useWorkerFetch: false,
     isEvalSupported: false,
     enableXfa: false
   });
-  const pdf = await tarefa.promise;
+  let pdf;
+  try {
+    pdf = await comPrazo(tarefa.promise, ESPERA_ABRIR_MS,
+      "O PDF não abriu em 2 minutos. Ele pode ser grande demais para este aparelho.");
+  } catch (erro) {
+    tarefa.destroy().catch(() => {});
+    worker.destroy();
+    if (erro && erro.name === "PasswordException") throw new Error("Este PDF tem senha. Ainda não abro PDF com senha.");
+    if (erro && erro.name === "InvalidPDFException") throw new Error("O arquivo está danificado ou não é um PDF.");
+    throw erro;
+  }
   const total = pdf.numPages;
 
   let area = null;
@@ -757,6 +825,7 @@ export async function criarLeitorPdf(ctx) {
       paginas.forEach((p) => p.tarefa && p.tarefa.cancel());
       if (caixa) caixa.remove();
       pdf.destroy();
+      worker.destroy(); // worker passado no getDocument não é fechado junto com o documento
     }
   };
   return leitor;

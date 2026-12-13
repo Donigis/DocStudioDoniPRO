@@ -1,10 +1,11 @@
 // Entrada e saída de arquivos: seletor do Android, "Abrir com...", salvar em Documentos e compartilhar.
 // No navegador cada função tem um equivalente (input de arquivo, download, navigator.share).
+import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { ehNativo } from "./plataforma.js";
-import { base64ParaBlob, blobParaBase64, nomeDeArquivoSeguro } from "./util.js";
+import { base64ParaBlob, blobParaBase64, nomeDeArquivoSeguro, comPrazo } from "./util.js";
 import { aceitarNoSeletor } from "./detectar-formato.js";
 
 const PASTA_APP = "DocStudio";
@@ -50,19 +51,45 @@ function nomeDaUrl(url) {
 }
 
 /**
+ * Jeito rápido: o servidor interno do Capacitor entrega o content:// direto (_capacitor_content_), em binário.
+ * Não passa o arquivo inteiro como texto base64 pela ponte (com PDF grande isso travava ou demorava muito).
+ */
+async function lerPeloServidorInterno(url) {
+  const endereco = Capacitor.convertFileSrc(url);
+  if (!endereco || endereco === url) throw new Error("endereço não convertido");
+  const resposta = await fetch(endereco);
+  if (!resposta.ok) throw new Error(`servidor interno respondeu ${resposta.status}`);
+  const blob = await resposta.blob();
+  if (!blob.size) throw new Error("arquivo veio vazio");
+  return blob;
+}
+
+/** Jeito antigo (reserva): o plugin lê e manda em base64. */
+async function lerPeloPlugin(url) {
+  const lido = await Filesystem.readFile({ path: url });
+  return typeof lido.data === "string" ? base64ParaBlob(lido.data) : lido.data;
+}
+
+/**
  * Lê um arquivo recebido pelo "Abrir com..." (content:// ou file://).
  * @returns {Promise<{ blob: Blob, nome: string }>}
  */
 export async function lerUrlRecebida(url) {
   let nome = nomeDaUrl(url);
   try {
-    const info = await Filesystem.stat({ path: url });
+    const info = await comPrazo(Filesystem.stat({ path: url }), 5000, "stat demorou");
     if (info && info.name) nome = info.name;
   } catch (erro) {
     console.warn("stat da URL recebida falhou (seguindo com o nome da URL):", erro);
   }
-  const lido = await Filesystem.readFile({ path: url });
-  const blob = typeof lido.data === "string" ? base64ParaBlob(lido.data) : lido.data;
+  let blob;
+  try {
+    blob = await comPrazo(lerPeloServidorInterno(url), 60000, "leitura pelo servidor interno demorou");
+  } catch (erro) {
+    console.warn("Leitura direta falhou, tentando pelo plugin:", erro);
+    blob = await comPrazo(lerPeloPlugin(url), 120000,
+      "O arquivo demorou demais para chegar do outro app. Tente pelo botão Abrir arquivo.");
+  }
   return { blob, nome };
 }
 

@@ -71,6 +71,22 @@ export function normalizarBusca(texto) {
     .trim();
 }
 
+/**
+ * Espera a promessa até "ms". Se passar do tempo, rejeita com um erro que tem `prazoEsgotado: true`
+ * (nada no app fica "carregando" para sempre sem explicar o motivo).
+ */
+export function comPrazo(promessa, ms, mensagem = "Demorou demais para responder") {
+  let timer;
+  const limite = new Promise((_, rejeitar) => {
+    timer = setTimeout(() => {
+      const erro = new Error(mensagem);
+      erro.prazoEsgotado = true;
+      rejeitar(erro);
+    }, ms);
+  });
+  return Promise.race([promessa, limite]).finally(() => clearTimeout(timer));
+}
+
 export function base64ParaBlob(base64, tipo = "application/octet-stream") {
   const binario = atob(base64);
   const tamanho = binario.length;
